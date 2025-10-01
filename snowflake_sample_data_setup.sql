@@ -1,0 +1,337 @@
+-- =============================================================================
+-- SNOWFLAKE SAMPLE DATA SETUP FOR FODO_DBX_LESSTIME NOTEBOOK
+-- =============================================================================
+
+-- Create the database and schemas
+CREATE DATABASE IF NOT EXISTS ATHENA_DB;
+USE DATABASE ATHENA_DB;
+
+CREATE SCHEMA IF NOT EXISTS ATHENA;
+CREATE SCHEMA IF NOT EXISTS STAGING;
+
+USE SCHEMA ATHENA;
+
+-- =============================================================================
+-- 1. V_ORDER / V_ORDER_FO TABLE (Main order data)
+-- =============================================================================
+CREATE OR REPLACE TABLE V_ORDER (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    ACTION_TYPE_CODE VARCHAR(10),
+    APP_CODE VARCHAR(50),
+    ISSUE_TYPE_CODE VARCHAR(20),
+    CUSTOMER_OR_FIRM_TYPE VARCHAR(10),
+    DEST_ID VARCHAR(50),
+    ORDER_CAPACITY_CODE VARCHAR(10),
+    ORDER_SUB_CAP_CODE VARCHAR(10),
+    QTY DECIMAL(38,11),
+    SUB_APP_CODE VARCHAR(50),
+    SYNTHETIC_TYPE_CODE VARCHAR(20),
+    TIME_IN_FORCE VARCHAR(10),
+    ORDER_TYPE VARCHAR(20),
+    ORIG_ORD_QTY DECIMAL(38,11),
+    REGION VARCHAR(10),
+    SERVER_NAME VARCHAR(100),
+    SUB_DEST_ID VARCHAR(50),
+    ORDER_MGMT_SYS_CODE VARCHAR(20),
+    ETS_ORDER_SUB_TYPE VARCHAR(50),
+    TRANSACT_TIME TIMESTAMP,
+    INIT_ENTRY_TIME TIMESTAMP,
+    CLIENT_ID VARCHAR(50),
+    DB_UPDATE_TIME TIMESTAMP,
+    MASTER_SOURCE_IND VARCHAR(1)
+);
+
+-- Sample data for V_ORDER
+INSERT INTO V_ORDER VALUES
+('ORD001', 1, '0', 'ETPMM', 'EQUITY', '0', 'NYSE', 'A', '0', 1000.00, 'MARCO', 'regular', '0', 'LIMIT', 1000.00, 'NY', 'NY-SERVER-01', 'DIRECT', 'OMS1', 'Normal', '2025-08-19 16:30:00', '2025-08-19 16:29:00', 'CLIENT001', '2025-08-19 16:30:00', '1'),
+('ORD002', 1, '5', 'APT', 'EQUITY', '1', 'NASDAQ', 'F', '1', 500.00, 'AUTO', 'regular', '1', 'MARKET', 500.00, 'NY', 'NY-SERVER-02', 'APT', 'D1MMQ', 'Sales', '2025-08-19 17:00:00', '2025-08-19 16:59:00', 'CLIENT002', '2025-08-19 17:00:00', '1'),
+('ORD003', 1, '4', 'RAZER', 'OPTION', '0', 'MOCHA', 'C', '2', 2000.00, 'MARCO', 'regular', '5', 'LIMIT', 2000.00, 'NY', 'NY-SERVER-01', 'ALGO1', 'OMS2', 'Normal', '2025-08-19 17:30:00', '2025-08-19 17:29:00', 'CLIENT003', '2025-08-19 17:30:00', '1'),
+('ORD004', 1, 'E', 'CHAGG', 'EQUITY', '1', 'ARCA', 'I', '0', 750.00, 'POOL', 'regular', '6', 'LIMIT', 750.00, 'NY', 'NY-SERVER-03', 'MSPOOL', 'CHAGG1', 'Pool', '2025-08-19 18:00:00', '2025-08-19 17:59:00', 'CLIENT004', '2025-08-19 18:00:00', '1'),
+('ORD005', 1, '1', 'PT', 'EQUITY', '0', 'BATS', 'P', '0', 1500.00, 'DIRECT', 'regular', '0', 'MARKET', 1500.00, 'NY', 'NY-SERVER-04', 'DIRECT', 'OMS3', 'Error', '2025-08-19 18:30:00', '2025-08-19 18:29:00', 'CLIENT005', '2025-08-19 18:30:00', '1');
+
+-- =============================================================================
+-- 2. ORDER_PARENT TABLE (Order hierarchy relationships)
+-- =============================================================================
+CREATE OR REPLACE TABLE ORDER_PARENT (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    ROOT_ORDER_ID VARCHAR(50),
+    PARENT_ORDER_ID VARCHAR(50),
+    PARENT_ORDER_TYPE_CODE VARCHAR(10),
+    DB_UPDATE_TIME TIMESTAMP,
+    MASTER_SOURCE_IND VARCHAR(1),
+    SERVER_NAME VARCHAR(100)
+);
+
+-- Sample data for ORDER_PARENT
+INSERT INTO ORDER_PARENT VALUES
+('ORD001', 1, 'ORD001', NULL, NULL, '2025-08-19 16:30:00', '1', 'NY-SERVER-01'),
+('ORD002', 1, 'ORD001', 'ORD001', 'C', '2025-08-19 17:00:00', '1', 'NY-SERVER-02'),
+('ORD003', 1, 'ORD001', 'ORD002', 'H', '2025-08-19 17:30:00', '1', 'NY-SERVER-01'),
+('ORD004', 1, 'ORD004', NULL, NULL, '2025-08-19 18:00:00', '1', 'NY-SERVER-03'),
+('ORD005', 1, 'ORD004', 'ORD004', 'C', '2025-08-19 18:30:00', '1', 'NY-SERVER-04');
+
+-- =============================================================================
+-- 3. V_ORDER_PARENT_REGULAR_FO VIEW/TABLE
+-- =============================================================================
+CREATE OR REPLACE TABLE V_ORDER_PARENT_REGULAR_FO (
+    PARENT_ORDER_ID VARCHAR(50),
+    DB_UPDATE_TIME TIMESTAMP,
+    SERVER_NAME VARCHAR(100)
+);
+
+-- Sample data for V_ORDER_PARENT_REGULAR_FO
+INSERT INTO V_ORDER_PARENT_REGULAR_FO VALUES
+('ORD001', '2025-08-19 16:30:00', 'NY-SERVER-01'),
+('ORD002', '2025-08-19 17:00:00', 'NY-SERVER-02'),
+('ORD004', '2025-08-19 18:00:00', 'NY-SERVER-03');
+
+-- =============================================================================
+-- 4. V_APP_DEST_DIRECTED_REF TABLE (Application destination reference)
+-- =============================================================================
+CREATE OR REPLACE TABLE V_APP_DEST_DIRECTED_REF (
+    APPLICATION VARCHAR(50),
+    DESTINATION_ID VARCHAR(50),
+    START_TS TIMESTAMP,
+    DIRECTED INTEGER,
+    IS_ACTIVE INTEGER,
+    DELETED_AT_SRC INTEGER
+);
+
+-- Sample data for V_APP_DEST_DIRECTED_REF
+INSERT INTO V_APP_DEST_DIRECTED_REF VALUES
+('ETPMM', 'NYSE', '2024-01-01 00:00:00', 0, 1, 0),
+('APT', 'NASDAQ', '2024-01-01 00:00:00', 1, 1, 0),
+('RAZER', 'MOCHA', '2024-01-01 00:00:00', 1, 1, 0),
+('CHAGG', 'ARCA', '2024-01-01 00:00:00', 0, 1, 0),
+('PT', 'BATS', '2024-01-01 00:00:00', 0, 1, 0);
+
+-- =============================================================================
+-- 5. ORDER_GROUP_MEMBER_PIVOT TABLE (Order group membership)
+-- =============================================================================
+CREATE OR REPLACE TABLE ORDER_GROUP_MEMBER_PIVOT (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    ORDER_AGG_UUID VARCHAR(100),
+    MULTI_LEG_TYPE VARCHAR(10),
+    DB_UPDATE_TIME TIMESTAMP
+);
+
+-- Sample data for ORDER_GROUP_MEMBER_PIVOT
+INSERT INTO ORDER_GROUP_MEMBER_PIVOT VALUES
+('ORD001', 1, NULL, '1', '2025-08-19 16:30:00'),
+('ORD002', 1, 'AGG-UUID-001', '2', '2025-08-19 17:00:00'),
+('ORD003', 1, NULL, '1', '2025-08-19 17:30:00'),
+('ORD004', 1, 'AGG-UUID-002', '3', '2025-08-19 18:00:00'),
+('ORD005', 1, 'AGG-UUID-003', '1', '2025-08-19 18:30:00');
+
+-- =============================================================================
+-- 6. ORDER_INST_ALL TABLE (Order instructions)
+-- =============================================================================
+CREATE OR REPLACE TABLE ORDER_INST_ALL (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    SORT_ORDER_TYPE_CODE VARCHAR(50),
+    GIVE_UP_CODE VARCHAR(10),
+    SORT_NV_INC_DEST VARCHAR(200),
+    SORT_NV_EXCL_DEST VARCHAR(200),
+    CROSS_REQUEST_TYPE VARCHAR(10),
+    DB_UPDATE_TIME TIMESTAMP,
+    MASTER_SOURCE_IND VARCHAR(1),
+    SERVER_NAME VARCHAR(100)
+);
+
+-- Sample data for ORDER_INST_ALL
+INSERT INTO ORDER_INST_ALL VALUES
+('ORD001', 1, 'REGULAR', NULL, NULL, NULL, NULL, '2025-08-19 16:30:00', '1', 'NY-SERVER-01'),
+('ORD002', 1, 'DIRECTED', '25', 'NYSE,NASDAQ', NULL, 'J', '2025-08-19 17:00:00', '1', 'NY-SERVER-02'),
+('ORD003', 1, 'PIPE', NULL, 'MOCHA|ARCA', NULL, 'S', '2025-08-19 17:30:00', '1', 'NY-SERVER-01'),
+('ORD004', 1, 'AuctionResponse', NULL, NULL, 'BATS', NULL, '2025-08-19 18:00:00', '1', 'NY-SERVER-03'),
+('ORD005', 1, 'PASSTHROUGH', NULL, NULL, NULL, NULL, '2025-08-19 18:30:00', '1', 'NY-SERVER-04');
+
+-- =============================================================================
+-- 7. ORDER_FILL TABLE (Order executions/fills)
+-- =============================================================================
+CREATE OR REPLACE TABLE ORDER_FILL (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    FILL_ID VARCHAR(50),
+    FILL_VID DECIMAL(38,0),
+    TRANSACT_TIME TIMESTAMP,
+    TRADE_MSG_ID VARCHAR(50),
+    TRADE_MSG_VID DECIMAL(38,0),
+    CUM_QTY DECIMAL(38,11),
+    FILL_ACTION_TYPE_CODE VARCHAR(10),
+    DB_UPDATE_TIME TIMESTAMP,
+    SERVER_NAME VARCHAR(100)
+);
+
+-- Sample data for ORDER_FILL
+INSERT INTO ORDER_FILL VALUES
+('ORD001', 1, 'FILL001', 1, '2025-08-19 16:35:00', 'TM001', 1, 300.00, '1', '2025-08-19 16:35:00', 'NY-SERVER-01'),
+('ORD001', 1, 'FILL002', 2, '2025-08-19 16:40:00', 'TM002', 2, 700.00, '1', '2025-08-19 16:40:00', 'NY-SERVER-01'),
+('ORD002', 1, 'FILL003', 1, '2025-08-19 17:05:00', 'TM003', 1, 500.00, '2', '2025-08-19 17:05:00', 'NY-SERVER-02'),
+('ORD003', 1, 'FILL004', 1, '2025-08-19 17:35:00', 'TM004', 1, 1000.00, '1', '2025-08-19 17:35:00', 'NY-SERVER-01'),
+('ORD004', 1, 'FILL005', 1, '2025-08-19 18:05:00', 'TM005', 1, 750.00, '1', '2025-08-19 18:05:00', 'NY-SERVER-03');
+
+-- =============================================================================
+-- 8. FILL TABLE (Fill details)
+-- =============================================================================
+CREATE OR REPLACE TABLE FILL (
+    FILL_ID VARCHAR(50),
+    FILL_VID DECIMAL(38,0),
+    QTY DECIMAL(38,11),
+    MARKET_ID VARCHAR(50),
+    ISSUE_ID VARCHAR(50),
+    SERVER_NAME VARCHAR(100),
+    DB_UPDATE_TIME TIMESTAMP
+);
+
+-- Sample data for FILL
+INSERT INTO FILL VALUES
+('FILL001', 1, 300.00, 'NYSE', 'AAPL', 'NY-SERVER-01', '2025-08-19 16:35:00'),
+('FILL002', 2, 400.00, 'NYSE', 'AAPL', 'NY-SERVER-01', '2025-08-19 16:40:00'),
+('FILL003', 1, 500.00, 'NASDAQ', 'MSFT', 'NY-SERVER-02', '2025-08-19 17:05:00'),
+('FILL004', 1, 1000.00, 'CBOE', 'SPY', 'NY-SERVER-01', '2025-08-19 17:35:00'),
+('FILL005', 1, 750.00, 'ARCA', 'TSLA', 'NY-SERVER-03', '2025-08-19 18:05:00');
+
+-- =============================================================================
+-- 9. ORDER_POOL TABLE (Order pool data)
+-- =============================================================================
+CREATE OR REPLACE TABLE ORDER_POOL (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    ORDER_POOL_ID VARCHAR(50),
+    POOLED_ORDER_DIRECTION VARCHAR(10),
+    DB_UPDATE_TIME TIMESTAMP,
+    SERVER_NAME VARCHAR(100)
+);
+
+-- Sample data for ORDER_POOL
+INSERT INTO ORDER_POOL VALUES
+('ORD001', 1, 'POOL001', '0', '2025-08-19 16:30:00', 'NY-SERVER-01'),
+('ORD002', 1, 'POOL002', '1', '2025-08-19 17:00:00', 'NY-SERVER-02'),
+('ORD004', 1, 'POOL003', '0', '2025-08-19 18:00:00', 'NY-SERVER-03');
+
+-- =============================================================================
+-- 10. V_TRG_BROKER_DIM TABLE (Broker dimension)
+-- =============================================================================
+CREATE OR REPLACE TABLE V_TRG_BROKER_DIM (
+    CLIENTID VARCHAR(50),
+    TNLID VARCHAR(50),
+    BKRREPORTTYPE VARCHAR(50),
+    IS_ACTIVE INTEGER
+);
+
+-- Sample data for V_TRG_BROKER_DIM
+INSERT INTO V_TRG_BROKER_DIM VALUES
+('CLIENT001', 'TNL001', 'BROKER', 1),
+('CLIENT002', 'TNL002', 'NONBROKER', 1),
+('CLIENT003', 'TNL003', 'BROKER', 1),
+('CLIENT004', 'TNL004', 'DEALER', 1),
+('CLIENT005', 'TNL005', 'NONBROKER', 1);
+
+-- =============================================================================
+-- CREATE STAGING TABLES
+-- =============================================================================
+USE SCHEMA STAGING;
+
+-- Create staging tables that the notebook writes to
+CREATE OR REPLACE TABLE ATHENA_ORDER_FODO_INTERIM_ALL_DERIVED_FIELDS_TEST_SF_SPARK (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    REGION VARCHAR(10),
+    START_TIME VARCHAR(10),
+    CLIENT_ID VARCHAR(50),
+    O_SURGERY_DATE VARCHAR(50),
+    O_SURGERY_FLAG VARCHAR(10),
+    DERIV_MESSAGE_TIME TIMESTAMP,
+    DERIV_IS_BROKERDEALER VARCHAR(1),
+    DERIV_LIQUIDITY_DURATION BIGINT,
+    DERIV_IS_ROOT VARCHAR(1),
+    DERIV_IS_HEDGE VARCHAR(1),
+    DERIV_FILLED_QTY DECIMAL(38,20),
+    DERIV_CLIENT_FIRM VARCHAR(50),
+    DERIV_EXCLUSION_606 VARCHAR(50),
+    DERIV_LEAVES_QTY DECIMAL(38,11),
+    DERIV_IS_JOURNAL VARCHAR(1),
+    DERIV_IS_SWING VARCHAR(1),
+    DERIV_IS_LEAF_606 VARCHAR(1),
+    DB_PROCESSING_DT VARCHAR(20),
+    TRANSACT_DATE VARCHAR(20),
+    DERIV_IS_DIRECTED INTEGER
+);
+
+CREATE OR REPLACE TABLE ATHENA_ORDER_FODO_INTERIM_ALL_DERIVED_FIELDS_TEST_SF_SPARK_2 (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0),
+    REGION VARCHAR(10),
+    START_TIME VARCHAR(10),
+    CLIENT_ID VARCHAR(50),
+    O_SURGERY_DATE VARCHAR(50),
+    O_SURGERY_FLAG VARCHAR(10),
+    DERIV_MESSAGE_TIME TIMESTAMP,
+    DERIV_IS_BROKERDEALER VARCHAR(1),
+    DERIV_LIQUIDITY_DURATION BIGINT,
+    DERIV_IS_ROOT VARCHAR(1),
+    DERIV_IS_HEDGE VARCHAR(1),
+    DERIV_FILLED_QTY DECIMAL(38,20),
+    DERIV_CLIENT_FIRM VARCHAR(50),
+    DERIV_EXCLUSION_606 VARCHAR(50),
+    DERIV_LEAVES_QTY DECIMAL(38,11),
+    DERIV_IS_JOURNAL VARCHAR(1),
+    DERIV_IS_SWING VARCHAR(1),
+    DERIV_IS_LEAF_606 VARCHAR(1),
+    DB_PROCESSING_DT VARCHAR(20),
+    TRANSACT_DATE VARCHAR(20),
+    DERIV_IS_DIRECTED INTEGER
+);
+
+CREATE OR REPLACE TABLE ORDER_ID_VID_SF_SPARK (
+    ORDER_ID VARCHAR(50),
+    ORDER_VID DECIMAL(38,0)
+);
+
+CREATE OR REPLACE TABLE ORDER_ID_SF_SPARK (
+    ORDER_ID VARCHAR(50)
+);
+
+-- =============================================================================
+-- VERIFICATION QUERIES
+-- =============================================================================
+
+-- Verify data was inserted correctly
+SELECT 'V_ORDER' as table_name, COUNT(*) as row_count FROM ATHENA.V_ORDER
+UNION ALL
+SELECT 'ORDER_PARENT', COUNT(*) FROM ATHENA.ORDER_PARENT
+UNION ALL
+SELECT 'V_ORDER_PARENT_REGULAR_FO', COUNT(*) FROM ATHENA.V_ORDER_PARENT_REGULAR_FO
+UNION ALL
+SELECT 'V_APP_DEST_DIRECTED_REF', COUNT(*) FROM ATHENA.V_APP_DEST_DIRECTED_REF
+UNION ALL
+SELECT 'ORDER_GROUP_MEMBER_PIVOT', COUNT(*) FROM ATHENA.ORDER_GROUP_MEMBER_PIVOT
+UNION ALL
+SELECT 'ORDER_INST_ALL', COUNT(*) FROM ATHENA.ORDER_INST_ALL
+UNION ALL
+SELECT 'ORDER_FILL', COUNT(*) FROM ATHENA.ORDER_FILL
+UNION ALL
+SELECT 'FILL', COUNT(*) FROM ATHENA.FILL
+UNION ALL
+SELECT 'ORDER_POOL', COUNT(*) FROM ATHENA.ORDER_POOL
+UNION ALL
+SELECT 'V_TRG_BROKER_DIM', COUNT(*) FROM ATHENA.V_TRG_BROKER_DIM;
+
+-- Test a sample query similar to what the notebook does
+SELECT 
+    v.ORDER_ID,
+    v.ORDER_VID,
+    v.ACTION_TYPE_CODE,
+    v.APP_CODE,
+    v.REGION,
+    v.DB_UPDATE_TIME
+FROM ATHENA.V_ORDER v
+WHERE v.DB_UPDATE_TIME >= '2025-08-19 16:00:00.000000' 
+AND v.DB_UPDATE_TIME <= '2025-08-19 20:00:00.000000' 
+AND UPPER(SUBSTR(v.SERVER_NAME,1,2)) = 'NY';
+
